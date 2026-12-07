@@ -1,18 +1,27 @@
 #include <Arduino.h>
 
-// put function declarations here:
-int myFunction(int, int);
+int pinSensor = 4;
+int pinLed = 7;
 
 void setup() {
-  // put your setup code here, to run once:
-  int result = myFunction(2, 3);
+  Serial.begin(9600);
+  pinMode(pinSensor, INPUT);
+  pinMode(pinLed, OUTPUT);
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
+  int leituraSensor = digitalRead(pinSensor);
+  
+  if(leituraSensor == HIGH){
+    Serial.println("ACIONADO!!!");
+
+    digitalWrite(pinLed, HIGH);
+  }
+  else{
+    digitalWrite(pinLed, LOW);
+    Serial.println("NÃO ACIONOU !!!");
+  }
+
+  delay(300);
 }
 
-// put function definitions here:
-int myFunction(int x, int y) {
-  return x + y;
-}
