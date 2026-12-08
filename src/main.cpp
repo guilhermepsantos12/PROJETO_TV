@@ -19,9 +19,7 @@ void iniciarConexao();
 void verificarBotao();
 void aoConectarMQTT();
 void aoDesconectarMQTT();
-void enviarNivel(float dbMedio);
-void enviarPico(float dbPico, float dbMedio, uint32_t duracaoMs);
-void enviarComandoTv(int volume);
+void enviarNivel();
 void aoReceberMensagemMQTT(const char *topico, const String &mensagem);
 void confirmarRecebimentoMensagem(const char *id, bool ok, const String &texto);
 time_t tempoAgora_posix();
@@ -110,12 +108,26 @@ void aoSalvarPortal(const String &ssid)
     Serial.printf("Rede selecionada: %s\n\r", ssid.c_str());
     Serial.println("WiFi desconectado - tentando reconectar..");
 }
-
+/*
 void aoConectarWiFi()
 {
     Serial.printf("Conectado a %s - IP %s \n\r", conectividade.ssidAtual().c_str(), WiFi.localIP().toString().c_str());
 
     configTzTime(FUSO_HORARIO, SERVIDOR_NTP_1, SERVIDOR_NTP_2);
+}
+*/
+void aoConectarWiFi()
+{
+    Serial.printf("Conectado a %s - IP %s \n\r", conectividade.ssidAtual().c_str(), WiFi.localIP().toString().c_str());
+
+    configTzTime(FUSO_HORARIO, SERVIDOR_NTP_1, SERVIDOR_NTP_2);
+
+    // --- diagnóstico temporário ---
+    IPAddress ip;
+    Serial.println(WiFi.hostByName(BROKER, ip) ? "DNS ok" : "DNS FALHOU");
+    WiFiClient teste;
+    Serial.println(teste.connect(BROKER, PORTA_BROKER) ? "TCP 8883 ok" : "TCP 8883 FALHOU");
+    teste.stop();
 }
 
 void aoDesconectarWiFi()
@@ -133,63 +145,22 @@ void aoDesconectarMQTT()
     Serial.println("Broker desconectado - as mensagens vao ser salvas em fila.");
 }
 
-static float arredonda1(float v) { return roundf(v * 10.0f) / 10.0f; }
-
-void enviarNivel(float dbMedio)
+void enviarNivel()
 {
-    static uint16_t sequencia = 0;
+  static uint16_t sequencia = 0;
 
-    JsonDocument doc;
-    doc["dispositivo"] = CLIENT_ID;
-    doc["seq"] = sequencia++;
-    doc["db_medio"] = arredonda1(dbMedio);
-    doc["rssi"] = WiFi.RSSI();
-    doc["timestamp"] = (uint32_t)tempoAgora_posix();
+  JsonDocument doc;
+  doc["dispositivo"] = CLIENT_ID;
+  doc["seq"] = sequencia++;
+  doc["temp"] = 35.4;
+  doc["rssi"] = WiFi.RSSI(); // sinal de rede wifi do esp32
+  doc["timestamp"] = (uint32_t)tempoAgora_posix();
 
-    String json;
-    serializeJson(doc, json);
+  String json;
+  serializeJson(doc, json);
 
-    bool enviou = conectividade.publicar(1, json);
-    Serial.printf("Nivel %s: %s\n\r", enviou ? "enviado" : "na fila", json.c_str());
-}
-
-void enviarPico(float dbPico, float dbMedio, uint32_t duracaoMs)
-{
-    static uint16_t sequencia = 0;
-
-    JsonDocument doc;
-    doc["dispositivo"] = CLIENT_ID;
-    doc["sala_id"] = SALA_ID;
-    doc["seq"] = sequencia++;
-    doc["db_pico"] = arredonda1(dbPico);
-    doc["db_medio"] = arredonda1(dbMedio);
-    doc["duracao_ms"] = duracaoMs;
-    doc["rssi"] = WiFi.RSSI();
-    doc["timestamp"] = (uint32_t)tempoAgora_posix();
-
-    String json;
-    serializeJson(doc, json);
-
-    bool enviou = conectividade.publicar(0, json);
-    Serial.printf("Pico %s: %s\n\r", enviou ? "enviado" : "na fila", json.c_str());
-}
-
-void enviarComandoTv(int volume)
-{
-    static uint16_t sequencia = 0;
-
-    JsonDocument doc;
-    doc["dispositivo"] = CLIENT_ID;
-    doc["seq"] = sequencia++;
-    doc["volume"] = volume;
-    doc["origem"] = "auto";
-    doc["timestamp"] = (uint32_t)tempoAgora_posix();
-
-    String json;
-    serializeJson(doc, json);
-
-    bool enviou = conectividade.publicar(3, json);
-    Serial.printf("Comando TV %s: %s\n\r", enviou ? "enviado" : "na fila", json.c_str());
+  bool enviou = conectividade.publicar(1, json); // pub no topico indice 0
+  Serial.printf("Nivel %s: %s\n\r", enviou ? "enviada" : "na fila", json.c_str());
 }
 
 void aoReceberMensagemMQTT(const char *topico, const String &mensagem)
