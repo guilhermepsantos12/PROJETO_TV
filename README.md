@@ -13,7 +13,7 @@ Autores: _**Daniel dos Santos Costa, Felipe Garcez Zigon, Guilherme Pereira Neve
 - **Alternância de entradas:** trocar entre as entradas da televisão.
 - **Monitoramento de ruído:** identificar o nível de ruído ambiente da sala.
 - **Ajuste automático:** aumentar gradualmente o volume quando o ruído ultrapassar 85 dB durante a reprodução de vídeos.
-- **Buzzer** avisa quando o ruído atinge um nível potencialmente perigoso para a saúde.
+- **Buzzer:** avisa quando o ruído atinge um nível potencialmente perigoso para a saúde.
 - **Indicadores visuais:** utilizar LEDs para sinalizar excesso de ruído e televisão silenciada.
 - **Display LCD:** apresentar o volume atual, o pico de ruído e alterações no volume.
 - **Integração AWS:** enviar dados de volume e picos de ruído para a nuvem.
@@ -28,6 +28,7 @@ Autores: _**Daniel dos Santos Costa, Felipe Garcez Zigon, Guilherme Pereira Neve
 | C/C++ | Linguagem de programação |
 | Sensor infravermelho | Comunicação com a televisão |
 | MAX9814 | Captação de áudio e monitoramento de ruído |
+| Buzzer MH-FMD | Captação de ruído alto |
 | LCD 20x4 | Exibição de informações |
 | LEDs | Sinalização visual |
 | Botões | Interação com o usuário |
@@ -41,6 +42,7 @@ Autores: _**Daniel dos Santos Costa, Felipe Garcez Zigon, Guilherme Pereira Neve
 - 1 LED físico;
 - 5 botões;
 - 1 sensor amplificador MAX9814;
+- 1 Buzzer MH-FMD;
 - 1 display LCD 20x4;
 - 1 protoboard grande;
 - 1 televisão LG Smart 4K de 75 polegadas.
