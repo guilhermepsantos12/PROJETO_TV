@@ -1,24 +1,21 @@
-// ============================================================================
-// MEDIDOR DE DECIBÉIS (dB) EM 3 NÍVEIS - MAX9814 + ESP32-S3
-// - Até 85 dB: LED RGB apagado
-// - Acima de 85 dB: LED RGB em AZUL VIBRANTE
-// - Acima de 100 dB: LED RGB em VERMELHO + BUZZER apita + [AVISO: MUITO BARULHO!]
-// - Controla o brilho proporcional de um LED externo
-// ============================================================================
-
 #include <Arduino.h>
 #include <math.h>
+#include <LiquidCrystal_I2C.h>
 
-const int PINO_MIC    = 4;  // OUT do MAX9814 no pino 4
-const int PINO_LED    = 19; // LED externo no pino 19
-const int PINO_BUZZER = 18; // I/O do Buzzer Passivo no pino 18
+// --- Pinos do Sensor, LED e Buzzer ---
+const int PINO_MIC    = 4;  // OUT do MAX9814
+const int PINO_LED    = 19; // LED externo na protoboard
+const int PINO_BUZZER = 18; // I/O do Buzzer Passivo
+
+// --- Display LCD 20x4 I2C (Endereço 0x27, 20 colunas, 4 linhas) ---
+LiquidCrystal_I2C lcd(0x27, 20, 4);
 
 #ifndef RGB_BUILTIN
   #define RGB_BUILTIN 48
 #endif
 
 unsigned long ultimoPrint = 0;
-const unsigned long INTERVALO_SERIAL = 500;
+const unsigned long INTERVALO_ATUALIZACAO = 500;
 bool buzzerAtivo = false;
 
 // Limites de disparo
@@ -28,11 +25,22 @@ const float LIMITE_VERMELHO = 100.0; // Acima de 100 dB: LED Vermelho + Buzzer +
 void setup() {
   Serial.begin(115200);
   pinMode(PINO_LED, OUTPUT);
-  
+
+  // Inicia o LCD 20x4 e liga a luz de fundo
+  lcd.init();
+  lcd.backlight();
+
+  lcd.setCursor(0, 0);
+  lcd.print("   DECIBELIMETRO    ");
+  lcd.setCursor(0, 1);
+  lcd.print("   Iniciando...     ");
+
   ledcAttach(PINO_BUZZER, 2700, 8);
   ledcWriteTone(PINO_BUZZER, 0);
-
   rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
+
+  delay(1000);
+  lcd.clear();
 }
 
 void loop() {
@@ -61,21 +69,21 @@ void loop() {
   float decibeis = 20.0 * log10(rms) + 42.0;
   decibeis = constrain(decibeis, 30.0, 115.0);
 
-  // Exibição no Monitor Serial a cada 0,5 segundo
-  if (millis() - ultimoPrint >= INTERVALO_SERIAL) {
+  // Atualiza Serial e Display LCD 20x4 a cada 0,5 segundo
+  if (millis() - ultimoPrint >= INTERVALO_ATUALIZACAO) {
     ultimoPrint = millis();
 
-    int tamanhoOnda = map((int)decibeis, 30, 115, 0, 25);
-    tamanhoOnda = constrain(tamanhoOnda, 0, 25);
+    // --- 1. EXIBIÇÃO NO MONITOR SERIAL ---
+    int tamanhoOndaSerial = map((int)decibeis, 30, 115, 0, 25);
+    tamanhoOndaSerial = constrain(tamanhoOndaSerial, 0, 25);
 
     Serial.print("RMS: ");
     Serial.print(rms, 0);
     Serial.print("\t| Decibeis: ");
     Serial.print(decibeis, 1);
     Serial.print(" dB | [");
-
     for (int i = 0; i < 25; i++) {
-      if (i < tamanhoOnda) Serial.print("#");
+      if (i < tamanhoOndaSerial) Serial.print("#");
       else Serial.print("-");
     }
     Serial.print("]");
@@ -87,35 +95,68 @@ void loop() {
     } else {
       Serial.println();
     }
+
+    // --- 2. EXIBIÇÃO NO DISPLAY LCD 20x4 ---
+    // Linha 0: Valor do RMS
+    lcd.setCursor(0, 0);
+    lcd.print("RMS: ");
+    lcd.print(rms, 0);
+    lcd.print("          "); // Limpa sobras de dígitos antigos
+
+    // Linha 1: Valor dos Decibéis
+    lcd.setCursor(0, 1);
+    lcd.print("Decibeis: ");
+    lcd.print(decibeis, 1);
+    lcd.print(" dB   ");
+
+    // Linha 2: Onda visual completa de 18 blocos -> [##################]
+    int tamanhoOndaLCD = map((int)decibeis, 30, 115, 0, 18);
+    tamanhoOndaLCD = constrain(tamanhoOndaLCD, 0, 18);
+
+    lcd.setCursor(0, 2);
+    lcd.print("[");
+    for (int i = 0; i < 18; i++) {
+      if (i < tamanhoOndaLCD) {
+        lcd.print("#");
+      } else {
+        lcd.print("-");
+      }
+    }
+    lcd.print("]");
+
+    // Linha 3: Status / Aviso de Barulho
+    lcd.setCursor(0, 3);
+    if (decibeis > LIMITE_VERMELHO) {
+      lcd.print("AVISO:MUITO BARULHO!");
+    } else if (decibeis > LIMITE_AZUL) {
+      lcd.print("STATUS: SOM ALTO    ");
+    } else {
+      lcd.print("STATUS: NORMAL      ");
+    }
   }
 
-  // CONTROLE DO LED RGB DA PLACA E DO BUZZER POR NÍVEL DE DECIBÉIS
+  // CONTROLE DO LED RGB DA PLACA E DO BUZZER
   if (decibeis > LIMITE_VERMELHO) {
-    // Nível Crítico (> 100 dB): LED Vermelho + Buzzer ligado
-    rgbLedWrite(RGB_BUILTIN, 255, 0, 0); // Vermelho intenso
+    rgbLedWrite(RGB_BUILTIN, 255, 0, 0); // Vermelho intenso (> 100 dB)
     if (!buzzerAtivo) {
       ledcWriteTone(PINO_BUZZER, 2700);
       buzzerAtivo = true;
     }
-  } 
-  else if (decibeis > LIMITE_AZUL) {
-    // Nível Médio (85 dB a 100 dB): LED Azul Vibrante + Buzzer desligado
-    rgbLedWrite(RGB_BUILTIN, 0, 80, 255); // Azul vibrante
+  } else if (decibeis > LIMITE_AZUL) {
+    rgbLedWrite(RGB_BUILTIN, 0, 80, 255); // Azul vibrante (85 a 100 dB)
     if (buzzerAtivo) {
       ledcWriteTone(PINO_BUZZER, 0);
       buzzerAtivo = false;
     }
-  } 
-  else {
-    // Nível Normal (<= 85 dB): LED apagado + Buzzer desligado
-    rgbLedWrite(RGB_BUILTIN, 0, 0, 0);
+  } else {
+    rgbLedWrite(RGB_BUILTIN, 0, 0, 0);    // Apagado (<= 85 dB)
     if (buzzerAtivo) {
       ledcWriteTone(PINO_BUZZER, 0);
       buzzerAtivo = false;
     }
   }
 
-  // Controle proporcional de brilho no LED externo da protoboard
+  // Brilho proporcional no LED externo da protoboard
   int brilho = map((int)decibeis, 40, 115, 0, 255);
   brilho = constrain(brilho, 0, 255);
   analogWrite(PINO_LED, brilho);
