@@ -13,6 +13,7 @@ Autores: _**Daniel dos Santos Costa, Felipe Garcez Zigon, Guilherme Pereira Neve
 - **Alternância de entradas:** trocar entre as entradas da televisão.
 - **Monitoramento de ruído:** identificar o nível de ruído ambiente da sala.
 - **Ajuste automático:** aumentar gradualmente o volume quando o ruído ultrapassar 85 dB durante a reprodução de vídeos.
+- **Buzzer** avisa quando o ruído atinge um nível potencialmente perigoso para a saúde.
 - **Indicadores visuais:** utilizar LEDs para sinalizar excesso de ruído e televisão silenciada.
 - **Display LCD:** apresentar o volume atual, o pico de ruído e alterações no volume.
 - **Integração AWS:** enviar dados de volume e picos de ruído para a nuvem.
