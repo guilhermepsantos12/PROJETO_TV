@@ -108,21 +108,14 @@ void aoSalvarPortal(const String &ssid)
     Serial.printf("Rede selecionada: %s\n\r", ssid.c_str());
     Serial.println("WiFi desconectado - tentando reconectar..");
 }
-/*
-void aoConectarWiFi()
-{
-    Serial.printf("Conectado a %s - IP %s \n\r", conectividade.ssidAtual().c_str(), WiFi.localIP().toString().c_str());
 
-    configTzTime(FUSO_HORARIO, SERVIDOR_NTP_1, SERVIDOR_NTP_2);
-}
-*/
 void aoConectarWiFi()
 {
     Serial.printf("Conectado a %s - IP %s \n\r", conectividade.ssidAtual().c_str(), WiFi.localIP().toString().c_str());
 
     configTzTime(FUSO_HORARIO, SERVIDOR_NTP_1, SERVIDOR_NTP_2);
 
-    // --- diagnóstico temporário ---
+    /** @brief Teste de DNS e porta */
     IPAddress ip;
     Serial.println(WiFi.hostByName(BROKER, ip) ? "DNS ok" : "DNS FALHOU");
     WiFiClient teste;
@@ -147,8 +140,9 @@ void aoDesconectarMQTT()
 
 void enviarNivel()
 {
-  static uint16_t sequencia = 0;
-
+  
+/*
+static uint16_t sequencia = 0;
   JsonDocument doc;
   doc["dispositivo"] = CLIENT_ID;
   doc["seq"] = sequencia++;
@@ -161,6 +155,9 @@ void enviarNivel()
 
   bool enviou = conectividade.publicar(1, json); // pub no topico indice 0
   Serial.printf("Nivel %s: %s\n\r", enviou ? "enviada" : "na fila", json.c_str());
+  */
+
+  
 }
 
 void aoReceberMensagemMQTT(const char *topico, const String &mensagem)
