@@ -2,7 +2,7 @@
 
 Sistema de controle inteligente para televisões de salas de aula, desenvolvido com **ESP32-S3**, sensores e display LCD. Permite controlar as funções da televisão, monitorar o nível de ruído ambiente e ajustar automaticamente o volume durante a reprodução de vídeos, proporcionando mais praticidade e eficiência nas aulas.
 
-Autores:
+Autores: 
   Daniel Dos Santos Costa;
   Felipe Garcez Zigon;
   Guilherme Pereira Neves dos Santos;
