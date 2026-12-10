@@ -178,7 +178,7 @@ void enviarIR(uint8_t comando) {
 
 ## Controle dos Botões
 
-Os cinco botões utilizam a configuração `INPUT_PULLUP`, permitindo identificar o pressionamento por meio de uma leitura LOW.
+Os cinco botões utilizam a configuração `INPUT_PULLUP`, permitindo identificar o pressionamento por meio de uma leitura LOW
 
 ### Estrutura dos botões
 
