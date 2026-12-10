@@ -298,6 +298,8 @@ tvMutada = !tvMutada;
 
 ---
 
+## Passos do Código
+
 ### Controle da televisão
 
 - [x] Criar função de envio infravermelho.
