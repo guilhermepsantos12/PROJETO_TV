@@ -2,6 +2,16 @@
 
 Sistema de controle inteligente para televisões de salas de aula, desenvolvido utilizando **ESP32-S3 e linguagem C/C++**. Permite controlar as principais funções da televisão por botões físicos e comunicação infravermelha, além de possibilitar atualizações remotas do firmware por Wi-Fi utilizando OTA.
 
+```ini
+Autores: Daniel dos Santos Costa
+         Felipe Garcez Zigon
+         Guilherme Pereira Neves dos Santos
+         Gustavo Rosa Viana
+         Mariana de Oliveira Carneiro
+         Murilo Soares Fernandes
+
+```
+
 > **Hardware:** ESP32-S3 · Televisão LG Smart 4K 75"
 > **Linguagem:** C/C++ · Framework Arduino
 > **Comunicação:** Infravermelho (NEC) e Wi-Fi
