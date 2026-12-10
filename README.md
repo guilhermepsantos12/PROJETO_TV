@@ -298,29 +298,7 @@ tvMutada = !tvMutada;
 
 ## Histórias de Usuário
 
-**HU01 – Controle de volume**
-
-Como professor, quero aumentar e diminuir o volume da televisão por meio de botões, para controlar o áudio facilmente durante as aulas.
-
-**HU02 – Silenciamento**
-
-Como professor, quero silenciar e reativar o áudio por meio de um botão, para interromper rapidamente o som quando necessário.
-
-**HU03 – Monitoramento de ruído**
-
-Como professor, quero monitorar o nível de ruído da sala, para identificar quando o barulho estiver prejudicando a reprodução do conteúdo.
-
-**HU04 – Ajuste automático**
-
-Como professor, quero que o sistema aumente automaticamente o volume quando o ruído ultrapassar o limite estabelecido durante a reprodução de vídeos, para manter a compreensão do conteúdo.
-
-**HU05 – Controle de entradas**
-
-Como professor, quero alternar entre as entradas da televisão por meio de um botão, para selecionar facilmente o dispositivo utilizado na aula.
-
-**HU06 – Monitoramento na AWS**
-
-Como professor, quero que os dados de volume e os picos de ruído sejam enviados para a AWS, para manter um histórico das condições sonoras da sala.
+![Histórias de Usuário](docs/HU.png)
 
 ---
 
