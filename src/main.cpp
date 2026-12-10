@@ -15,6 +15,21 @@
 #include <ArduinoJson.h>
 #include <math.h>
 #include <time.h>
+#include <WebSocketsClient.h>
+#include <Preferences.h>
+
+/** @brief Configurações da Smart TV LG (WebOS) */
+const char* TV_IP = "172.16.3.13"; // <-- Coloque aqui o IP da TV LG na rede da sala
+const uint32_t INTERVALO_CHECK_TV_MS = 5000;
+
+WebSocketsClient webSocketTV;
+Preferences prefsTV;
+
+String tvClientKey = "";
+bool tvConectada = false;
+bool tvWebSocketIniciado = false;
+bool videoEmReproducao = false;
+int volumeAtualTV = 20;
 
 /** @brief Prototipagem */
 /** @note Conectividade */
@@ -125,6 +140,109 @@ struct JanelaSom
 };
 JanelaSom janela = {0.0f, 0.0f, 0};
 
+void enviarToastTV(const String &mensagem) {
+  if (!tvConectada) return;
+  JsonDocument doc;
+  doc["id"] = "toast_sala";
+  doc["type"] = "request";
+  doc["uri"] = "ssap://system.notifications/createToast";
+  doc["payload"]["message"] = mensagem;
+
+  String json;
+  serializeJson(doc, json);
+  webSocketTV.sendTXT(json);
+}
+
+void verificarVideoNaTV() {
+  if (!tvConectada) return;
+  webSocketTV.sendTXT("{\"id\":\"check_app\",\"type\":\"request\",\"uri\":\"ssap://com.webos.applicationManager/getForegroundAppInfo\"}");
+}
+
+void definirVolumeTV(int novoVolume) {
+  if (!tvConectada) return;
+  novoVolume = constrain(novoVolume, 0, 100);
+  if (novoVolume == volumeAtualTV) return; // Evita enviar comando repetido
+
+  JsonDocument doc;
+  doc["id"] = "set_vol";
+  doc["type"] = "request";
+  doc["uri"] = "ssap://audio/setVolume";
+  doc["payload"]["volume"] = novoVolume;
+
+  String json;
+  serializeJson(doc, json);
+  webSocketTV.sendTXT(json);
+  volumeAtualTV = novoVolume;
+}
+
+bool isAppVideo(const String &appId) {
+  return (appId.indexOf("youtube") >= 0 ||
+          appId.indexOf("netflix") >= 0 ||
+          appId.indexOf("amazon") >= 0 ||
+          appId.indexOf("disney") >= 0 ||
+          appId.indexOf("browser") >= 0 ||
+          appId.indexOf("hdmi") >= 0 ||
+          appId.indexOf("mediaplayer") >= 0);
+}
+
+void eventoWebSocketTV(WStype_t type, uint8_t *payload, size_t length) {
+  switch (type) {
+    case WStype_DISCONNECTED:
+      tvConectada = false;
+      videoEmReproducao = false;
+      Serial.println("[TV WebOS] Desconectada.");
+      break;
+
+    case WStype_CONNECTED: {
+      Serial.println("[TV WebOS] Conectada! Enviando registro...");
+      JsonDocument reg;
+      reg["id"] = "reg_sala";
+      reg["type"] = "register";
+      if (tvClientKey.length() > 0) {
+        reg["payload"]["client-key"] = tvClientKey;
+      }
+      String regStr;
+      serializeJson(reg, regStr);
+      webSocketTV.sendTXT(regStr);
+      break;
+    }
+
+    case WStype_TEXT: {
+      JsonDocument doc;
+      if (deserializeJson(doc, payload, length)) return;
+
+      const char *msgType = doc["type"] | "";
+      const char *msgId   = doc["id"]   | "";
+
+      // Pareamento inicial concluido (aceito na tela da TV)
+      if (strcmp(msgType, "registered") == 0) {
+        tvConectada = true;
+        const char *novaChave = doc["payload"]["client-key"] | "";
+        if (strlen(novaChave) > 0 && tvClientKey != String(novaChave)) {
+          tvClientKey = String(novaChave);
+          prefsTV.putString("client_key", tvClientKey);
+          Serial.println("[TV WebOS] client-key salva na Flash!");
+        }
+        enviarToastTV("Sensor da Sala conectado a TV!");
+        verificarVideoNaTV();
+      }
+
+      // Resposta de qual app esta aberto na TV
+      if (strcmp(msgId, "check_app") == 0 && strcmp(msgType, "response") == 0) {
+        String appId = doc["payload"]["appId"] | "";
+        bool estavaReproduzindo = videoEmReproducao;
+        videoEmReproducao = isAppVideo(appId);
+
+        if (videoEmReproducao && !estavaReproduzindo) {
+          Serial.println("[TV WebOS] Video em reproducao detectado: " + appId);
+          enviarToastTV("Video em reproducao: ajuste automatico de audio ativo");
+        }
+      }
+      break;
+    }
+  }
+}
+
 void setup()
 {
   Serial.begin(115200);
@@ -136,11 +254,33 @@ void setup()
 
   iniciarDisplay();
   iniciarConexao();
+
+  prefsTV.begin("tv_lg", false);
+  if (prefsTV.isKey("client_key")) {
+    tvClientKey = prefsTV.getString("client_key", "");
+  }
 }
 
 void loop()
 {
   conectividade.update();
+
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!tvWebSocketIniciado) {
+      webSocketTV.begin(TV_IP, 3000, "/");
+      webSocketTV.onEvent(eventoWebSocketTV);
+      webSocketTV.setReconnectInterval(5000);
+      tvWebSocketIniciado = true;
+    }
+    webSocketTV.loop();
+
+    static uint32_t ultimoCheckTV_ms = 0;
+    if (tvConectada && (millis() - ultimoCheckTV_ms >= INTERVALO_CHECK_TV_MS)) {
+      ultimoCheckTV_ms = millis();
+      verificarVideoNaTV();
+    }
+  }
+
   if (otaIniciado)
   {
     ArduinoOTA.handle();
@@ -539,6 +679,23 @@ void enviarNivel()
 
   bool enviou = conectividade.publicar(IDX_PUB_NIVEL, json); //* Tópico: sala/10/nivel
   Serial.printf("Json %s: %s\n\r", enviou ? "enviado com sucesso!" : "na fila.", json.c_str());
+
+  // Ajusta volume automaticamente se houver video em reproducao na TV
+  if (tvConectada && videoEmReproducao) {
+    if (decibeisMedio > LIMITE_VERMELHO) {        // > 100 dB
+      definirVolumeTV(50);
+      enviarToastTV("Ruido critico na sala: Volume ajustado para 50");
+    } else if (decibeisMedio > LIMITE_AZUL) {     // > 85 dB
+      definirVolumeTV(35);
+      enviarToastTV("Ruido alto na sala: Volume ajustado para 35");
+    } else {                                      // Normal (<= 85 dB)
+      definirVolumeTV(20);
+    }
+  }
+
+  // Adiciona no JSON enviado para a AWS (DynamoDB) se o video estava tocando:
+  doc["video_reproducao"] = videoEmReproducao;
+  doc["volume_tv"] = volumeAtualTV;
 
   //* Reinicia a janela estatística
   janela.soma = 0.0f;
