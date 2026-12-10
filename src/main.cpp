@@ -1,12 +1,12 @@
 /**
- * @file 261209_TV_SALA
- * @brief Decibelimetro de sala de aula (ESP32-S3) com publicacao MQTT na AWS IoT Core.
+ * @file 261209_TV_SALA_SENSOR
+ * @brief ESP 1 - Decibelimetro da sala de aula com publicacao MQTT
+ *        e publicacao automatica de comandos de volume para a TV.
  * @author Mariana de Oliveira Carneiro.
- * @date 2026-12-09
- * @version 1.1.0
+ * @date 2026-12-10
+ * @version 1.3.0
  */
 
-/** @brief Extensões */
 #include <Arduino.h>
 #include <ConectividadeESP32.h>
 #include <WiFi.h>
@@ -16,8 +16,11 @@
 #include <math.h>
 #include <time.h>
 
-/** @brief Prototipagem */
-/** @note Conectividade */
+//* ====================
+//* >>> PROTOTIPAGEM <<<
+//* ====================
+
+//* ---------- Conectividade ----------
 void aoSalvarPortal(const String &ssid);
 void aoConectarWiFi();
 void aoDesconectarWiFi();
@@ -29,7 +32,7 @@ void aoReceberMensagemMQTT(const char *topico, const String &mensagem);
 void confirmarRecebimentoMensagem(const char *id, bool ok, const String &texto);
 time_t tempoAgora_posix();
 
-/** @note Som, display e alertas */
+//* ---------- Som, display e alertas ----------
 void configurarOTA();
 void iniciarDisplay();
 float calcularRMS();
@@ -41,17 +44,27 @@ void exibirLCD(float rms, float decibeis);
 void controlarAlertas(float decibeis);
 void enviarNivel();
 
-/** @brief Configurações do portal */
-#define NOME_PORTAL "tv-sala"
+//* ---------- Comandos da TV ----------
+void avaliarComandoTV();
+
+//* ==============
+//* >>> PORTAL <<<
+//* ==============
+#define NOME_PORTAL "tv-sala-pub"
 #define SENHA_PORTAL nullptr
 const uint8_t QNT_FALHAS_ABRIR_PORTAL = 3;
 const uint32_t TEMPO_PORTAL_SEG = 120;
+const int PINO_BOOT = 0;
+const uint32_t TEMPO_BOTAO_ABRIR_PORTAL_MS = 3000;
 
-/** @brief Configurações da AWS */
+//* ===========
+//* >>> AWS <<<
+//* ===========
 #define BROKER "afp9p6s0558q6-ats.iot.us-east-1.amazonaws.com"
 #define PORTA_BROKER 8883
 #define SALA_ID "sala-10"
-#define CLIENT_ID "esp32-tvsala"
+#define CLIENT_ID "ESP1_Sensor"
+#define DISPOSITIVO_TELEMETRIA "esp32-tv-sala-pub"
 #define BASE_TOPICO_SALA "sala/10"
 #define BASE_TOPICO_TV "tv/10"
 #define CERT_CA "/certs/AmazonRootCA1.pem"
@@ -59,25 +72,43 @@ const uint32_t TEMPO_PORTAL_SEG = 120;
 #define CERT_CHAVE "/certs/private.pem.key"
 const uint32_t INTERVALO_ENVIO_MS = 5000LU;
 
-/** @brief Configurações do relógio */
+//* ========================
+//* >>> COMANDOS PARA TV <<<
+//* ========================
+#define TOPICO_SENSOR_VOLUME "sala/tv/sensor_volume"
+#define CMD_VOLUME_UP "VOLUME_UP"
+#define CMD_VOLUME_DOWN "VOLUME_DOWN"
+
+//* ---------- Compensação de ruído ----------
+const float LIMITE_VOLUME_UP_DB = 95.0f;     //? DB > 95  -> VOLUME_UP
+const float LIMITE_VOLUME_DOWN_DB = 50.0f;   //? DB < 50  -> VOLUME_DOWN
+const uint32_t COOLDOWN_COMANDO_MS = 2000LU; //? Intervalo mínimo entre comandos.
+
+//* ===============
+//* >>> RELÓGIO <<<
+//* ===============
 #define FUSO_HORARIO "<-03>3"
 #define SERVIDOR_NTP_1 "pool.ntp.org"
 #define SERVIDOR_NTP_2 "time.google.com"
 const time_t TS_MINIMO = 1767225600LL;
 
-/** @brief Configurações do OTA */
-#define NOME_OTA "sensor-esp32"
-#define SENHA_OTA "12345"
+//* ===========
+//* >>> OTA <<<
+//* ===========
+#define NOME_OTA "sala-tv-sensor"
+#define SENHA_OTA "12345678"
 
-/** @brief Diagnóstico de rede no boot (DNS + TCP 8883) */
+//* ---------- Diagnóstico de rede no boot (DNS + TCP 8883) ----------
 #define TESTE_REDE_NO_BOOT 0
 
-/** @brief Tópicos globais */
+//* =======================
+//* >>> TÓPICOS GLOBAIS <<<
+//* =======================
 const char *TOPICO_PUB[] = {
     BASE_TOPICO_SALA "/pico",
     BASE_TOPICO_SALA "/nivel",
     BASE_TOPICO_SALA "/status",
-    BASE_TOPICO_TV "/comando"};
+    TOPICO_SENSOR_VOLUME};
 
 const char *TOPICO_SUB[] = {
     BASE_TOPICO_SALA "/config",
@@ -88,16 +119,16 @@ enum IndicePub : uint8_t
   IDX_PUB_PICO = 0,
   IDX_PUB_NIVEL = 1,
   IDX_PUB_STATUS = 2,
-  IDX_PUB_TV_COMANDO = 3
+  IDX_PUB_SENSOR_VOLUME = 3
 };
 
 ConfigTopicos topicos = {TOPICO_PUB, 4, TOPICO_SUB, 2};
 
-/** @brief Configurações do hardware */
-const int PINO_BOOT = 0;
+//* ================
+//* >>> HARDWARE <<<
+//* ================
 const int PINO_MIC = 4;
 const int PINO_BUZZER = 18;
-const uint32_t TEMPO_BOTAO_ABRIR_PORTAL_MS = 3000;
 
 #ifndef RGB_BUILTIN
 #define RGB_BUILTIN 48
@@ -105,15 +136,20 @@ const uint32_t TEMPO_BOTAO_ABRIR_PORTAL_MS = 3000;
 
 LiquidCrystal_I2C lcd(0x27, 20, 4);
 
-/** @brief Configurações do sensor de som */
+//* =====================
+//* >>> SENSOR DE SOM <<<
+//* =====================
 const uint32_t INTERVALO_DISPLAY_MS = 500;
 const uint32_t JANELA_AMOSTRAGEM_MS = 50;
 const int MAX_AMOSTRAS = 500;
 const float LIMITE_AZUL = 85.0;
 const float LIMITE_VERMELHO = 100.0;
 
-/** @brief Estado global */
+//* ==============
+//* >>> ESTADO <<<
+//* ==============
 bool otaIniciado = false;
+bool mqttOnline = false;
 float ultimoRms = 1.0f;
 float ultimoDecibeis = 30.0f;
 
@@ -124,6 +160,13 @@ struct JanelaSom
   uint16_t amostras;
 };
 JanelaSom janela = {0.0f, 0.0f, 0};
+
+struct JanelaComando
+{
+  float soma;
+  uint16_t amostras;
+};
+JanelaComando janelaComando = {0.0f, 0};
 
 void setup()
 {
@@ -147,7 +190,6 @@ void loop()
   }
   verificarBotao();
 
-  /** @brief Amostragem do som (bloqueia JANELA_AMOSTRAGEM_MS por volta) */
   float rms = calcularRMS();
   float decibeis = calcularDecibeis(rms);
   registrarAmostra(rms, decibeis);
@@ -167,9 +209,11 @@ void loop()
     ultimoEnvio_ms = millis();
     enviarNivel();
   }
+
+  //* ---------- Decide e publica VOLUME_UP / VOLUME_DOWN ----------
+  avaliarComandoTV();
 }
 
-/** @brief Conectividade */
 void iniciarConexao()
 {
   conectividade.definirPortalAutomatico(true, NOME_PORTAL, SENHA_PORTAL, QNT_FALHAS_ABRIR_PORTAL);
@@ -219,11 +263,13 @@ void aoDesconectarWiFi()
 
 void aoConectarMQTT()
 {
+  mqttOnline = true;
   Serial.printf("Conectado ao broker %s. Na porta: %d. Como %s.\n\r", BROKER, PORTA_BROKER, CLIENT_ID);
 }
 
 void aoDesconectarMQTT()
 {
+  mqttOnline = false;
   Serial.println("Broker desconectado - as mensagens serao salvas em fila.");
 }
 
@@ -289,7 +335,7 @@ void configurarOTA()
                      {
         ledcWriteTone(PINO_BUZZER, 0);
         rgbLedWrite(RGB_BUILTIN, 0, 255, 0); 
-        //* LED VERDE: Inicio da atualização 
+        //? LED VERDE: Inicio da atualização 
 
         lcd.clear();
         lcd.setCursor(0, 0);
@@ -315,7 +361,7 @@ void configurarOTA()
   ArduinoOTA.onError([](ota_error_t error)
                      {
         rgbLedWrite(RGB_BUILTIN, 255, 0, 0);
-        //* LED VERMELHO: Erro na atualização
+        //? LED VERMELHO: Erro na atualização
         lcd.setCursor(0, 2);
         lcd.print("Erro no OTA: ");
         lcd.print(error);
@@ -340,7 +386,7 @@ void iniciarDisplay()
   lcd.clear();
 }
 
-/** @note Calcula o RMS (intensidade real do som) a partir da variação das leituras do microfone (MAX9814) */
+ //* ---------- Calcula o RMS (intensidade real do som) a partir da variação das leituras do microfone ----------
 float calcularRMS()
 {
   static int leituras[MAX_AMOSTRAS];
@@ -379,7 +425,7 @@ float calcularDecibeis(float rms)
   return constrain(decibeis, 30.0, 115.0);
 }
 
-/** @note Acumula a leitura para a media/pico enviados no próximo pub */
+//* ---------- Acumula a leitura para a media/pico enviados no próximo pub ----------
 void registrarAmostra(float rms, float decibeis)
 {
   ultimoRms = rms;
@@ -391,6 +437,10 @@ void registrarAmostra(float rms, float decibeis)
   }
   janela.soma += decibeis;
   janela.amostras++;
+
+  //* ---------- Acumula também na janela do comando de volume ----------
+  janelaComando.soma += decibeis;
+  janelaComando.amostras++;
 }
 
 const char *classificarRuido(float decibeis)
@@ -429,19 +479,19 @@ void exibirSerial(float rms, float decibeis)
 
 void exibirLCD(float rms, float decibeis)
 {
-  //* Linha 0: Valor do RMS
+  //? Linha 0: Valor do RMS
   lcd.setCursor(0, 0);
   lcd.print("RMS: ");
   lcd.print(rms, 0);
   lcd.print("          ");
 
-  //* Linha 1: Valor dos Decibeis
+  //? Linha 1: Valor dos Decibeis
   lcd.setCursor(0, 1);
   lcd.print("Decibeis: ");
   lcd.print(decibeis, 1);
   lcd.print(" dB   ");
 
-  //* Linha 2: Onda visual completa
+  //? Linha 2: Onda visual completa
   int tamanhoOndaLCD = map((int)decibeis, 30, 115, 0, 18);
   tamanhoOndaLCD = constrain(tamanhoOndaLCD, 0, 18);
 
@@ -453,7 +503,7 @@ void exibirLCD(float rms, float decibeis)
   }
   lcd.print("]");
 
-  //* Linha 3: Status / Aviso de Barulho
+  //? Linha 3: Status / Aviso de Barulho
   lcd.setCursor(0, 3);
   if (decibeis > LIMITE_VERMELHO)
   {
@@ -471,7 +521,7 @@ void exibirLCD(float rms, float decibeis)
 
 void controlarAlertas(float decibeis)
 {
-  /** @note So atua no LED/buzzer quando o nivel muda */
+  //* ---------- So atua no LED/buzzer quando o nivel muda ----------
   static int8_t nivelAnterior = -1;
   int8_t nivel = (decibeis > LIMITE_VERMELHO) ? 2 : (decibeis > LIMITE_AZUL) ? 1
                                                                              : 0;
@@ -482,15 +532,15 @@ void controlarAlertas(float decibeis)
   switch (nivel)
   {
   case 2:
-    rgbLedWrite(RGB_BUILTIN, 255, 0, 0); //* VERMELHO (> 100 dB)
+    rgbLedWrite(RGB_BUILTIN, 255, 0, 0); //? VERMELHO (> 100 dB)
     ledcWriteTone(PINO_BUZZER, 2700);
     break;
   case 1:
-    rgbLedWrite(RGB_BUILTIN, 0, 80, 255); //* AZUL (85 a 100 dB)
+    rgbLedWrite(RGB_BUILTIN, 0, 80, 255); //? AZUL (85 a 100 dB)
     ledcWriteTone(PINO_BUZZER, 0);
     break;
   default:
-    rgbLedWrite(RGB_BUILTIN, 0, 0, 0); //* APAGADO (<= 85 dB)
+    rgbLedWrite(RGB_BUILTIN, 0, 0, 0); //? APAGADO (<= 85 dB)
     ledcWriteTone(PINO_BUZZER, 0);
     break;
   }
@@ -511,15 +561,15 @@ void enviarNivel()
 
   static uint16_t sequencia = 0;
   JsonDocument doc;
-  doc["dispositivo"] = CLIENT_ID;
+  doc["dispositivo"] = DISPOSITIVO_TELEMETRIA;
   doc["sala_id"] = SALA_ID;
   doc["seq"] = sequencia++;
-  doc["decibeis"] = arredondar1(ultimoDecibeis);         //* Ultimo valor lido (mais recente)
-  doc["decibeis_medio"] = arredondar1(decibeisMedio);    //* Media desde o ultimo envio
-  doc["decibeis_pico"] = arredondar1(decibeisPico);      //* Maior valor desde o ultimo envio
-  doc["rms"] = (int)lroundf(ultimoRms);                  //* Valor RMS
-  doc["status_ruido"] = classificarRuido(decibeisMedio); //* normal | alto | critico
-  doc["rssi"] = WiFi.RSSI();                             //* Sinal de rede wifi do esp32
+  doc["decibeis"] = arredondar1(ultimoDecibeis);         //? Ultimo valor lido (mais recente)
+  doc["decibeis_medio"] = arredondar1(decibeisMedio);    //? Media desde o ultimo envio
+  doc["decibeis_pico"] = arredondar1(decibeisPico);      //? Maior valor desde o ultimo envio
+  doc["rms"] = (int)lroundf(ultimoRms);                  //? Valor RMS
+  doc["status_ruido"] = classificarRuido(decibeisMedio); //? normal | alto | critico
+  doc["rssi"] = WiFi.RSSI();                             //? Sinal de rede wifi do esp32
 
   time_t ts = tempoAgora_posix();
   if (ts > 0)
@@ -537,11 +587,51 @@ void enviarNivel()
   json.reserve(256);
   serializeJson(doc, json);
 
-  bool enviou = conectividade.publicar(IDX_PUB_NIVEL, json); //* Tópico: sala/10/nivel
+  bool enviou = conectividade.publicar(IDX_PUB_NIVEL, json);
   Serial.printf("Json %s: %s\n\r", enviou ? "enviado com sucesso!" : "na fila.", json.c_str());
 
-  //* Reinicia a janela estatística
+  //* ---------- Reinicia a janela estatística ----------
   janela.soma = 0.0f;
   janela.pico = 0.0f;
   janela.amostras = 0;
+}
+
+void avaliarComandoTV()
+{
+  static uint32_t ultimaAvaliacao_ms = 0;
+
+  if (millis() - ultimaAvaliacao_ms < COOLDOWN_COMANDO_MS)
+    return;
+
+  if (janelaComando.amostras == 0)
+    return;
+
+  float decibeisMedio = janelaComando.soma / janelaComando.amostras;
+
+  janelaComando.soma = 0.0f;
+  janelaComando.amostras = 0;
+  ultimaAvaliacao_ms = millis();
+
+  const char *comando = nullptr;
+  if (decibeisMedio > LIMITE_VOLUME_UP_DB)
+  {
+    comando = CMD_VOLUME_UP;
+  }
+  else if (decibeisMedio < LIMITE_VOLUME_DOWN_DB)
+  {
+    comando = CMD_VOLUME_DOWN;
+  }
+  else
+  {
+    return; 
+  }
+
+  if (!mqttOnline)
+  {
+    Serial.printf("Comando %s ignorado (MQTT offline).\n\r", comando);
+    return;
+  }
+
+  bool enviou = conectividade.publicar(IDX_PUB_SENSOR_VOLUME, String(comando)); 
+  Serial.printf("Comando TV (%.1f dB) -> %s: %s\n\r", decibeisMedio, comando, enviou ? "enviado!" : "na fila.");
 }
