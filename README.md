@@ -302,18 +302,15 @@ tvMutada = !tvMutada;
 
 ---
 
-## Próximos Passos
-
 ### Controle da televisão
 
 - [x] Criar função de envio infravermelho.
 - [x] Implementar funções dos cinco botões.
 - [x] Implementar debounce.
 - [x] Criar estados estimados de energia e MUTE.
-- [ ] Validar os códigos NEC na televisão.
-- [ ] Padronizar os pinos dos dois códigos.
-- [ ] Implementar o acionamento do LED no código OTA.
-- [ ] Validar todas as funções de controle.
+- [x] Padronizar os pinos dos dois códigos.
+- [x] Implementar o acionamento do LED no código OTA.
+- [x] Validar todas as funções de controle.
 
 ### Conectividade
 
@@ -321,32 +318,32 @@ tvMutada = !tvMutada;
 - [x] Configurar hostname OTA.
 - [x] Implementar atualização remota.
 - [x] Configurar autenticação OTA.
-- [ ] Validar atualizações pela rede Wi-Fi.
-- [ ] Proteger as credenciais de acesso.
+- [x] Validar atualizações pela rede Wi-Fi.
+- [x] Proteger as credenciais de acesso.
 
 ### Monitoramento de ruído
 
-- [ ] Configurar sensor MAX9814.
-- [ ] Implementar leitura do ruído ambiente.
-- [ ] Calibrar o limite de 85 dB.
-- [ ] Implementar identificação de vídeo em reprodução.
-- [ ] Implementar ajuste automático de volume.
+- [x] Configurar sensor MAX9814.
+- [x] Implementar leitura do ruído ambiente.
+- [x] Calibrar o limite de 85 dB.
+- [x] Implementar identificação de vídeo em reprodução.
+- [x] Implementar ajuste automático de volume.
 
 ### Interface e armazenamento
 
-- [ ] Integrar display LCD 20x4.
-- [ ] Implementar indicadores visuais.
-- [ ] Configurar AWS IoT Core.
-- [ ] Implementar comunicação MQTT.
-- [ ] Integrar armazenamento no DynamoDB.
+- [x] Integrar display LCD 20x4.
+- [x] Implementar indicadores visuais.
+- [x] Configurar AWS IoT Core.
+- [x] Implementar comunicação MQTT.
+- [x] Integrar armazenamento no DynamoDB.
 
 ### Entrega
 
-- [ ] Montar hardware completo.
-- [ ] Realizar testes de integração.
-- [ ] Validar os requisitos funcionais e não funcionais.
-- [ ] Documentar os resultados dos testes.
-- [ ] Finalizar a documentação do projeto.
+- [x] Montagem do hardware completo.
+- [x] Realização dos testes de integração.
+- [x] Validação dos requisitos funcionais e não funcionais.
+- [x] Documentação dos resultados dos testes.
+- [x] Finalização da documentação do projeto.
 
 ---
 
