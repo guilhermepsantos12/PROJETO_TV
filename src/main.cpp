@@ -76,7 +76,7 @@ void configurarOTA() {
   WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASS);
 
-  Serial.printf("[OTA] Conectando a rede '%s'", WIFI_SSID);
+  Serial.printf("Conectando a rede '%s'", WIFI_SSID);
 
   // Aguarda a conexão (tenta por até 10 segundos para não travar)
   unsigned long tempoInicio = millis();
@@ -87,7 +87,7 @@ void configurarOTA() {
 
   // Se não conectar ao Wi-Fi, avisa no LCD e segue funcionando offline
   if (WiFi.status() != WL_CONNECTED) {
-    Serial.printf("\n[OTA] Falha no Wi-Fi. Rodando em modo offline.\n");
+    Serial.printf("\nFalha no Wi-Fi. Rodando em modo offline.\n");
     lcd.setCursor(0, 1);
     lcd.print("Falha no Wi-Fi!");
     delay(1500);
@@ -96,7 +96,7 @@ void configurarOTA() {
   }
 
   // Mostra o IP obtido no Serial (usando printf) e no LCD
-  Serial.printf("\n[OTA] Wi-Fi conectado! IP: %s\n", WiFi.localIP().toString().c_str());
+  Serial.printf("\nWi-Fi conectado! IP: %s\n", WiFi.localIP().toString().c_str());
   
   lcd.setCursor(0, 1);
   lcd.print("IP: ");
@@ -104,10 +104,6 @@ void configurarOTA() {
 
   // Define o nome do dispositivo na rede
   ArduinoOTA.setHostname(NOME_OTA);
-
-  // (Opcional) A linha abaixo configura uma senha para a atualização OTA. Se não quiser senha, comente ou remova esta linha.
-  ArduinoOTA.setPassword("tv123");
-
 
   ArduinoOTA.onStart([]() {
     ledcWriteTone(PINO_BUZZER, 0);
@@ -168,25 +164,25 @@ void iniciarDisplay() {
 float calcularRMS() {
   unsigned long inicio = millis();
   long soma = 0;
-  int amostras = 0;
+  int amostrasMic = 0;
   int leituras[500];
 
-  while (millis() - inicio < 50 && amostras < 500) {
+  while (millis() - inicio < 50 && amostrasMic < 500) {
     int val = analogRead(PINO_MIC);
-    leituras[amostras] = val;
+    leituras[amostrasMic] = val;
     soma += val; 
-    amostras++;
+    amostrasMic++;
   }
 
-  float media = (float)soma / amostras;
+  float media = (float)soma / amostrasMic;
 
   double somaQuadrados = 0;
-  for (int i = 0; i < amostras; i++) {
+  for (int i = 0; i < amostrasMic; i++) {
     double diff = leituras[i] - media;
     somaQuadrados += diff * diff;
   }
 
-  float rms = sqrt(somaQuadrados / amostras);
+  float rms = sqrt(somaQuadrados / amostrasMic);
   if (rms < 1.0) rms = 1.0;
 
   return rms;
@@ -277,4 +273,6 @@ void controlarAlertas(float decibeis) {
       buzzerAtivo = false;
     }
   }
+
+
 }
