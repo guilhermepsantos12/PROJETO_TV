@@ -292,13 +292,7 @@ tvMutada = !tvMutada;
 
 ## Requisitos Não Funcionais
 
-| ID | Descrição |
-|---|---|
-| RNF01 | Responder aos comandos em menos de 2 segundos em 95% dos casos. |
-| RNF02 | Utilizar criptografia TLS para proteger os dados transmitidos. |
-| RNF03 | Comunicar-se com a televisão por meio de infravermelho. |
-| RNF04 | Apresentar uma interface simples e intuitiva. |
-| RNF05 | Monitorar continuamente o nível de ruído durante a operação. |
+![Requisitos Não Funcionais](docs/RNF.png)
 
 ---
 
