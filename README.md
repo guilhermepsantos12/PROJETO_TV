@@ -286,19 +286,7 @@ tvMutada = !tvMutada;
 
 ## Requisitos Funcionais
 
-| ID | Descrição |
-|---|---|
-| RF01 | Permitir aumentar e diminuir o volume por meio de botões. |
-| RF02 | Permitir silenciar e reativar o áudio por meio de um botão. |
-| RF03 | Acender um LED quando o nível de ruído ultrapassar o limite estabelecido. |
-| RF04 | Acender um LED quando a televisão estiver silenciada. |
-| RF05 | Detectar quando um vídeo estiver em reprodução. |
-| RF06 | Exibir volume e pico de ruído no display LCD. |
-| RF07 | Ajustar automaticamente o volume conforme o nível de ruído. |
-| RF08 | Registrar os picos de ruído em um banco de dados na nuvem. |
-| RF09 | Enviar dados de volume e ruído para a AWS. |
-| RF10 | Alternar entre as entradas da televisão por meio de um botão. |
-| RF11 | Ligar e desligar a televisão por meio de um botão. |
+![Requisitos Funcionais](docs/RF.png)
 
 ---
 
