@@ -85,6 +85,8 @@ Além disso, o projeto prevê o monitoramento do ruído ambiente, ajuste automá
 
 ## Hardware
 
+![Circuito do projeto Tinkercad](docs/tinkercad.png)
+
 ### Componentes
 
 | Componente | Quantidade |
