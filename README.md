@@ -280,14 +280,7 @@ tvMutada = !tvMutada;
 
 ## Regras de Negócio
 
-| ID | Regra | Descrição |
-|---|---|---|
-| RN01 | Controle de energia | O botão Power deverá alternar entre ligar e desligar a televisão. |
-| RN02 | Controle de áudio | O botão MUTE deverá alternar entre áudio ativado e silenciado. |
-| RN03 | Ajuste automático | O volume deverá aumentar quando o ruído ultrapassar 85 dB durante a reprodução de vídeos. |
-| RN04 | Reprodução | O ajuste automático deverá ocorrer somente durante a reprodução de vídeos. |
-| RN05 | Gradualidade | O aumento automático do volume deverá ocorrer gradualmente. |
-| RN06 | Conectividade | A perda de conexão Wi-Fi não deverá interromper o controle infravermelho. |
+![Regras de Negócio](docs/RN.png)
 
 ---
 
