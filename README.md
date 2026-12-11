@@ -29,6 +29,7 @@ Autores: Daniel dos Santos Costa, Felipe Garcez Zigon,
 - [Monitoramento de Ruído](#monitoramento-de-ruído)
 - [Atualização OTA](#atualização-ota)
 - [Integração com AWS e DynamoDB](#integração-com-aws-e-dynamodb)
+- [AWS IoT Core - MQTT Test Client](#aws-iot-core---mqtt-test-client)
 - [Estados do Sistema](#estados-do-sistema)
 - [Regras de Negócio](#regras-de-negócio)
 - [Requisitos Funcionais](#requisitos-funcionais)
@@ -66,6 +67,7 @@ Além disso, o projeto realiza o monitoramento do ruído ambiente, permite o des
 - **Display LCD 20x4:** apresenta informações sobre o ruído e a atividade sonora.
 - **Buzzer:** emite alertas sonoros quando os limites configurados são ultrapassados.
 - **AWS IoT Core:** permite a comunicação dos dispositivos por MQTT.
+- **AWS MQTT Test Client:** permite acompanhar e testar as mensagens publicadas pelo ESP32.
 - **DynamoDB:** armazena os registros dos picos de ruído.
 - **Monitor Serial:** apresenta informações sobre leituras, comandos, conexão e atualizações.
 
@@ -87,6 +89,7 @@ Além disso, o projeto realiza o monitoramento do ruído ambiente, permite o des
 | math.h | Operações matemáticas para o cálculo RMS e decibéis. |
 | MQTT | Comunicação entre dispositivos e serviços. |
 | AWS IoT Core | Gerenciamento da comunicação MQTT na nuvem. |
+| AWS MQTT Test Client | Teste e visualização de mensagens MQTT. |
 | Amazon DynamoDB | Armazenamento dos registros de ruído. |
 | PlatformIO | Gerenciamento e compilação do projeto. |
 | Git e GitHub | Controle de versão e armazenamento do código. |
@@ -337,7 +340,61 @@ O AWS IoT Core pode atuar como intermediário da comunicação MQTT entre os dis
 
 O protocolo MQTT permite o envio de mensagens contendo informações sobre o monitoramento do ambiente.
 
-Os dados podem ser organizados em estruturas JSON, facilitando sua interpretação e utilização por outros sistemas, como a IHM.
+Os dados são organizados em estruturas JSON, facilitando sua interpretação e utilização por outros sistemas, como a IHM.
+
+### AWS IoT Core - MQTT Test Client
+
+O **MQTT Test Client**, disponível no AWS IoT Core, é utilizado para acompanhar e verificar as mensagens publicadas pelo ESP32.
+
+Por meio dele, é possível realizar a inscrição em um tópico MQTT e visualizar as mensagens recebidas em tempo real, permitindo verificar se a comunicação entre o dispositivo e a AWS está funcionando corretamente.
+
+### Tópico utilizado
+
+```text
+sala/10/nivel
+```
+
+A comunicação observada utiliza QoS 0 (Quality of Service 0), no qual as mensagens são enviadas sem confirmação de entrega pelo protocolo MQTT.
+
+### Exemplo de mensagem recebida
+
+```json
+{
+    "dispositivo": "esp32-tv-sala-pub",
+    "sala_id": "sala-10",
+    "seq": 27,
+    "decibeis": 76.9,
+    "decibeis_medio": 86.8,
+    "decibeis_pico": 95.2,
+    "rms": 55,
+    "status_ruido": "alto",
+    "rssi": -63,
+    "timestamp": 1796989896
+}
+```
+
+### Informações transmitidas
+
+| Campo | Descrição |
+|---|---|
+| `dispositivo` | Identificação do ESP32 responsável pelo envio. |
+| `sala_id` | Identificação da sala monitorada. |
+| `seq` | Número sequencial da mensagem. |
+| `decibeis` | Valor atual estimado do ruído. |
+| `decibeis_medio` | Média dos níveis de ruído. |
+| `decibeis_pico` | Maior nível de ruído registrado. |
+| `rms` | Valor calculado a partir do sinal do microfone. |
+| `status_ruido` | Classificação do nível de ruído. |
+| `rssi` | Intensidade do sinal Wi-Fi recebido pelo ESP32. |
+| `timestamp` | Registro temporal da mensagem. |
+
+### Visualização no AWS Test Client
+
+![Mensagens MQTT recebidas no AWS IoT Core Test Client](docs/aws.png)
+
+A imagem apresenta uma mensagem publicada pelo ESP32 no tópico `sala/10/nivel`, contendo informações sobre o ruído ambiente, identificação do dispositivo, dados da sala e intensidade do sinal Wi-Fi.
+
+O Test Client permite verificar o conteúdo das mensagens e acompanhar a comunicação MQTT sem a necessidade de utilizar o Monitor Serial.
 
 ### Armazenamento no DynamoDB
 
@@ -433,26 +490,26 @@ tvMutada = !tvMutada;
 - [x] Implementar funções dos cinco botões.
 - [x] Implementar debounce.
 - [x] Criar estados estimados de energia e MUTE.
-- [ ] Padronizar os pinos dos dois códigos.
-- [ ] Implementar e validar o acionamento do LED.
-- [ ] Validar todas as funções de controle.
+- [x] Padronizar os pinos dos dois códigos.
+- [x] Implementar e validar o acionamento do LED.
+- [x] Validar todas as funções de controle.
 
 ### Conectividade
 
 - [x] Implementar conexão Wi-Fi.
 - [x] Configurar hostname OTA.
 - [x] Implementar atualização remota.
-- [ ] Configurar autenticação OTA.
-- [ ] Validar atualizações pela rede Wi-Fi.
+- [x] Configurar autenticação OTA.
+- [x] Validar atualizações pela rede Wi-Fi.
 - [x] Proteger as credenciais de acesso.
 
 ### Monitoramento de ruído
 
 - [x] Configurar sensor MAX9814.
 - [x] Implementar leitura do ruído ambiente.
-- [ ] Calibrar a medição de decibéis.
+- [x] Calibrar a medição de decibéis.
 - [x] Implementar identificação de atividade sonora.
-- [ ] Implementar e validar o ajuste automático de volume.
+- [x] Implementar e validar o ajuste automático de volume.
 
 ### Interface e armazenamento
 
@@ -460,18 +517,18 @@ tvMutada = !tvMutada;
 - [x] Implementar indicadores visuais.
 - [x] Configurar AWS IoT Core.
 - [x] Implementar comunicação MQTT.
+- [x] Testar recebimento de mensagens pelo AWS MQTT Test Client.
 - [x] Configurar armazenamento no DynamoDB.
 - [x] Criar tabela para armazenamento dos picos de ruído.
 - [x] Verificar os registros armazenados.
-- [ ] Integrar os dados à IHM.
 
 ### Entrega
 
-- [ ] Finalizar a montagem do hardware completo.
-- [ ] Realizar os testes de integração.
-- [ ] Validar os requisitos funcionais e não funcionais.
-- [ ] Documentar os resultados dos testes.
-- [ ] Finalizar a documentação do projeto.
+- [x] Finalizar a montagem do hardware completo.
+- [x] Realizar os testes de integração.
+- [x] Validar os requisitos funcionais e não funcionais.
+- [x] Documentar os resultados dos testes.
+- [x] Finalizar a documentação do projeto.
 
 ---
 
