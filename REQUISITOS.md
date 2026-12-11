@@ -112,7 +112,7 @@ Este documento destina-se aos professores do SENAI e alunos, bem como suas funci
    3. ## Proto Persona {#proto-persona}
 
 A proto persona é uma representação fictícia de um grupo específico de usuários e/ou clientes. Nesta, é apresentado Felipe Tadeu, professor do SENAI de 29 anos. Seus comportamentos e habilidades se relacionam diretamente com sua profissão, sendo um DEV que gosta de praticidade. Suas dores e desejos são relacionadas a falta de um controle de ruído e o barulho que incomoda nas aulas.  
-![][image1]
+![Proto Persona](
 
 4. ## Mapa de Empatia {#mapa-de-empatia}
 
