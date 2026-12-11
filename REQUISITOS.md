@@ -35,49 +35,49 @@ Documento de Projeto – Controle da Televisão
 São Paulo – 2026
 
 Sumário  
-[1\.	Histórico de revisões do Documento	4](#histórico-de-revisões-do-documento)
+[1\.	Histórico de revisões do Documento](#histórico-de-revisões-do-documento)
 
-[2\.	Introdução	5](#introdução)
+[2\.	Introdução](#introdução)
 
-[2.0	Propósito do Documento de Projeto de Controle da Televisão	5](#propósito-do-documento-de-projeto-de-controle-da-televisão)
+[2.0	Propósito do Documento de Projeto de Controle da Televisão](#propósito-do-documento-de-projeto-de-controle-da-televisão)
 
-[2.1	Público-Alvo	5](#público-alvo)
+[2.1	Público-Alvo](#público-alvo)
 
-[3\.	Descrição Geral do Produto	5](#descrição-geral-do-produto)
+[3\.	Descrição Geral do Produto](#descrição-geral-do-produto)
 
-[3.2	Situação Problema	5](#situação-problema)
+[3.2	Situação Problema](#situação-problema)
 
-[3.3	Situação Atual	5](#situação-atual)
+[3.3	Situação Atual](#situação-atual)
 
-[3.4	Proto Persona	5](#proto-persona)
+[3.4	Proto Persona](#proto-persona)
 
-[3.5	Mapa de Empatia	6](#mapa-de-empatia)
+[3.5	Mapa de Empatia](#mapa-de-empatia)
 
-[3.6	Proto Jornada	6](#heading=h.wezp6eduvfr0)
+[3.6	Proto Jornada](#heading=h.wezp6eduvfr0)
 
-[3.7	Solução Desenvolvida	6](#solução-desenvolvida)
+[3.7	Solução Desenvolvida](#solução-desenvolvida)
 
-[3.8	Tecnologias Utilizadas	6](#tecnologias-utilizadas)
+[3.8	Tecnologias Utilizadas](#tecnologias-utilizadas)
 
-[3.9	Atores	7](#atores)
+[3.9	Atores](#atores)
 
-[3.9.1	Usuário Professor	7](#usuário-professor)
+[3.9.1	Usuário Professor](#usuário-professor)
 
-[4\.	Requisitos	8](#requisitos)
+[4\.	Requisitos](#requisitos)
 
-[4.0	Regras de Negócio	8](#regras-de-negócio)
+[4.0	Regras de Negócio](#regras-de-negócio)
 
-[4.1	Requisitos Funcionais	8](#requisitos-funcionais)
+[4.1	Requisitos Funcionais](#requisitos-funcionais)
 
-[4.2	Requisitos Não Funcionais	8](#heading=h.wj3tik5hgccg)
+[4.2	Requisitos Não Funcionais](#heading=h.wj3tik5hgccg)
 
-[5\.	Fluxograma	9](#fluxograma)
+[5\.	Fluxograma](#fluxograma)
 
-[6\.	Protótipos – TinkerCad	10](#heading=h.h40no8pwwpnn)
+[6\.	Protótipos – TinkerCad](#heading=h.h40no8pwwpnn)
 
-7\.     Histórias de Usuário      										                 12
+7\.     Histórias de Usuário
 
-8\.     Rastreabilidade                                                                                                                                                                         13
+8\.     Rastreabilidade
 
 1. # **Histórico de revisões do Documento** {#histórico-de-revisões-do-documento}
 
