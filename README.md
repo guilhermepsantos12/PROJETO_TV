@@ -1,6 +1,6 @@
 # ControleInteligenteTV
 
-Sistema de controle inteligente para televisões de salas de aula, desenvolvido utilizando **ESP32-S3 e linguagem C/C++**. Permite controlar as principais funções da televisão por botões físicos e comunicação infravermelha, além de possibilitar atualizações remotas do firmware por Wi-Fi utilizando OTA.
+Sistema de controle inteligente para televisões de salas de aula, desenvolvido utilizando **ESP32-S3 e linguagem C/C++**. Permite controlar as principais funções da televisão por botões físicos e comunicação infravermelha, monitorar o ruído ambiente por meio de um sensor e armazenar os picos registrados na nuvem. Também possibilita atualizações remotas do firmware por Wi-Fi utilizando OTA.
 
 ```cpp
 Autores: Daniel dos Santos Costa, Felipe Garcez Zigon,
@@ -10,7 +10,8 @@ Autores: Daniel dos Santos Costa, Felipe Garcez Zigon,
 
 > **Hardware:** ESP32-S3 · Televisão LG Smart 4K 75"
 > **Linguagem:** C/C++ · Framework Arduino
-> **Comunicação:** Infravermelho (NEC) e Wi-Fi
+> **Comunicação:** Infravermelho (NEC), Wi-Fi e MQTT
+> **Armazenamento:** AWS DynamoDB
 > **Atualização:** ArduinoOTA
 
 ---
@@ -25,13 +26,16 @@ Autores: Daniel dos Santos Costa, Felipe Garcez Zigon,
 - [PlatformIO](#platformio)
 - [Comunicação Infravermelha](#comunicação-infravermelha)
 - [Controle dos Botões](#controle-dos-botões)
+- [Monitoramento de Ruído](#monitoramento-de-ruído)
 - [Atualização OTA](#atualização-ota)
+- [Integração com AWS e DynamoDB](#integração-com-aws-e-dynamodb)
 - [Estados do Sistema](#estados-do-sistema)
 - [Regras de Negócio](#regras-de-negócio)
 - [Requisitos Funcionais](#requisitos-funcionais)
 - [Requisitos Não Funcionais](#requisitos-não-funcionais)
 - [Histórias de Usuário](#histórias-de-usuário)
-- [Próximos Passos](#próximos-passos)
+- [Passos do Código](#passos-do-código)
+- [Licença](#licença)
 
 ---
 
@@ -41,7 +45,7 @@ Facilitar o controle das televisões utilizadas nas salas de aula do SENAI, subs
 
 O dispositivo permite ligar e desligar a televisão, controlar o volume, silenciar o áudio e alternar entre entradas por meio de botões físicos.
 
-Além disso, o projeto prevê o monitoramento do ruído ambiente, ajuste automático de volume e integração com serviços da AWS.
+Além disso, o projeto realiza o monitoramento do ruído ambiente, permite o desenvolvimento de mecanismos de ajuste automático de volume e integra os dados coletados a serviços da AWS para armazenamento e visualização.
 
 ---
 
@@ -52,13 +56,18 @@ Além disso, o projeto prevê o monitoramento do ruído ambiente, ajuste automá
 - **Volume -:** diminui o volume.
 - **Mute:** silencia e reativa o áudio.
 - **Entradas:** alterna entre as entradas da televisão.
-- **LED indicador:** previsto para sinalizar estados específicos, como televisão silenciada.
+- **LED indicador:** sinaliza estados específicos do sistema.
 - **Debounce:** evita leituras duplicadas dos botões.
 - **Wi-Fi:** conecta o ESP32 à rede configurada.
 - **OTA:** permite atualizar o firmware remotamente.
-- **Monitor Serial:** apresenta informações sobre comandos, conexão e atualizações.
-
-**Funcionalidades planejadas:** monitoramento de ruído, display LCD, integração AWS e ajuste automático de volume.
+- **Sensor MAX9814:** realiza a captação do som ambiente.
+- **Cálculo RMS:** calcula a variação do sinal captado pelo microfone.
+- **Monitoramento de ruído:** estima o nível de ruído em decibéis.
+- **Display LCD 20x4:** apresenta informações sobre o ruído e a atividade sonora.
+- **Buzzer:** emite alertas sonoros quando os limites configurados são ultrapassados.
+- **AWS IoT Core:** permite a comunicação dos dispositivos por MQTT.
+- **DynamoDB:** armazena os registros dos picos de ruído.
+- **Monitor Serial:** apresenta informações sobre leituras, comandos, conexão e atualizações.
 
 ---
 
@@ -74,6 +83,11 @@ Além disso, o projeto prevê o monitoramento do ruído ambiente, ajuste automá
 | ESPmDNS.h | Suporte à identificação do dispositivo na rede. |
 | WiFiUdp.h | Comunicação UDP. |
 | ArduinoOTA.h | Atualização remota do firmware. |
+| LiquidCrystal_I2C | Controle do display LCD. |
+| math.h | Operações matemáticas para o cálculo RMS e decibéis. |
+| MQTT | Comunicação entre dispositivos e serviços. |
+| AWS IoT Core | Gerenciamento da comunicação MQTT na nuvem. |
+| Amazon DynamoDB | Armazenamento dos registros de ruído. |
 | PlatformIO | Gerenciamento e compilação do projeto. |
 | Git e GitHub | Controle de versão e armazenamento do código. |
 
@@ -91,8 +105,9 @@ Além disso, o projeto prevê o monitoramento do ruído ambiente, ajuste automá
 | Emissor infravermelho | 1 |
 | Botões físicos | 5 |
 | LED indicador | 1 |
-| Sensor MAX9814 | 1 (previsto) |
-| Display LCD 20x4 | 1 (previsto) |
+| Sensor MAX9814 | 1 |
+| Display LCD 20x4 com I2C | 1 |
+| Buzzer | 1 |
 | Protoboard grande | 1 |
 | Televisão LG Smart 4K 75" | 1 |
 
@@ -107,8 +122,11 @@ Além disso, o projeto prevê o monitoramento do ruído ambiente, ajuste automá
 | Botão Mute | 11 |
 | Botão Entradas | 10 |
 | LED indicador | 18 (código inicial) |
+| Sensor MAX9814 | 4 (código do sensor) |
+| Buzzer | 18 |
+| LCD SDA/SCL | Conforme a configuração da placa |
 
-> **Atenção:** os dois códigos apresentam diferenças nos pinos do emissor infravermelho e do botão Power. É necessário padronizar essas configurações antes da montagem definitiva. O GPIO 146 também precisa ser conferido, pois pode ser uma declaração incorreta.
+> **Atenção:** os códigos apresentam diferenças nos pinos do emissor infravermelho e do botão Power. É necessário padronizar essas configurações antes da montagem definitiva. O GPIO 146 também precisa ser conferido, pois pode ser uma declaração incorreta. Os pinos do sensor, buzzer e LED devem ser compatibilizados com os demais módulos antes da montagem final.
 
 ---
 
@@ -126,11 +144,12 @@ monitor_speed = 115200
 
 lib_deps =
     z3t0/IRremote
+    marcoschwartz/LiquidCrystal_I2C
 ```
 
 A biblioteca IRremote é responsável pelo envio dos comandos infravermelhos.
 
-As bibliotecas WiFi, ESPmDNS, WiFiUDP e ArduinoOTA fazem parte do ambiente ESP32 Arduino.
+A LiquidCrystal_I2C controla o display. As bibliotecas WiFi, ESPmDNS, WiFiUDP e ArduinoOTA fazem parte do ambiente ESP32 Arduino.
 
 ---
 
@@ -178,7 +197,7 @@ void enviarIR(uint8_t comando) {
 
 ## Controle dos Botões
 
-Os cinco botões utilizam a configuração `INPUT_PULLUP`, permitindo identificar o pressionamento por meio de uma leitura LOW
+Os cinco botões utilizam a configuração `INPUT_PULLUP`, permitindo identificar o pressionamento por meio de uma leitura LOW.
 
 ### Estrutura dos botões
 
@@ -215,6 +234,66 @@ const unsigned long DEBOUNCE_MS = 50;
 
 ---
 
+## Monitoramento de Ruído
+
+O monitoramento do ambiente é realizado pelo sensor **MAX9814**, responsável por captar os sinais sonoros e fornecer leituras para o ESP32-S3.
+
+### Cálculo RMS
+
+O programa utiliza o cálculo RMS (Root Mean Square) para determinar a variação do sinal captado pelo microfone.
+
+A partir desse valor, é realizada uma estimativa do nível de ruído em decibéis.
+
+```cpp
+float calcularDecibeis(float rms) {
+
+    float decibeis = 20.0 * log10(rms) + 42.0;
+
+    return constrain(decibeis, 30.0, 115.0);
+}
+```
+
+O cálculo apresentado depende de calibração para representar corretamente os níveis reais de pressão sonora.
+
+### Detecção de atividade sonora
+
+O sistema utiliza o valor RMS para identificar a presença de atividade sonora no ambiente.
+
+```cpp
+bool audioAtivo = false;
+const float LIMITE_RMS_AUDIO = 8.0;
+const unsigned long TEMPO_SEM_AUDIO = 5000;
+```
+
+A atividade sonora permanece identificada por até cinco segundos após a última leitura acima do limite configurado.
+
+Essa identificação representa a presença de som no ambiente, não a confirmação de reprodução de vídeo pela televisão.
+
+### Limites de alerta
+
+| Limite | Indicação |
+|---|---|
+| Até 85 dB | Estado normal. |
+| Acima de 85 dB | LED azul. |
+| Acima de 100 dB | LED vermelho e acionamento do buzzer. |
+
+Os limites são valores de referência configurados no programa e dependem da calibração do sensor.
+
+### Display LCD
+
+O display LCD 20x4 apresenta as informações coletadas pelo sensor:
+
+| Linha | Informação |
+|---|---|
+| 0 | Valor RMS e atividade sonora. |
+| 1 | Estimativa de decibéis. |
+| 2 | Barra visual do nível de ruído. |
+| 3 | Estado do ruído. |
+
+O display permite acompanhar as leituras e identificar visualmente quando os limites configurados são ultrapassados.
+
+---
+
 ## Atualização OTA
 
 O projeto utiliza a biblioteca **ArduinoOTA** para permitir atualizações remotas do firmware por meio da rede Wi-Fi.
@@ -222,7 +301,7 @@ O projeto utiliza a biblioteca **ArduinoOTA** para permitir atualizações remot
 ### Configurações
 
 ```cpp
-const char* ssid = "SENAI EDUCACIONAL";
+const char* ssid = "SEU_WIFI";
 const char* hostnameOTA = "Controle-LG-ESP32";
 ```
 
@@ -244,17 +323,64 @@ const char* hostnameOTA = "Controle-LG-ESP32";
 | `ArduinoOTA.setHostname()` | Define o nome de identificação do dispositivo. |
 | `ArduinoOTA.setPassword()` | Configura autenticação para atualizações. |
 
-Caso a conexão Wi-Fi falhe, o controle infravermelho continua funcionando normalmente.
+Caso a conexão Wi-Fi falhe, o controle local pode continuar funcionando normalmente.
+
+---
+
+## Integração com AWS e DynamoDB
+
+O projeto utiliza serviços da **Amazon Web Services (AWS)** para possibilitar a comunicação e o armazenamento dos dados coletados pelo sistema.
+
+O AWS IoT Core pode atuar como intermediário da comunicação MQTT entre os dispositivos e os serviços responsáveis pelo processamento das informações.
+
+### Comunicação MQTT
+
+O protocolo MQTT permite o envio de mensagens contendo informações sobre o monitoramento do ambiente.
+
+Os dados podem ser organizados em estruturas JSON, facilitando sua interpretação e utilização por outros sistemas, como a IHM.
+
+### Armazenamento no DynamoDB
+
+O **Amazon DynamoDB** é utilizado para armazenar os registros dos picos de ruído identificados na sala.
+
+A tabela criada para essa finalidade possui o nome `picos_sala`.
+
+Cada registro apresenta os seguintes campos:
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `sala_id` | String | Identificação da sala monitorada. |
+| `ts_ms` | Número | Registro de data e hora em timestamp, em milissegundos. |
+| `data_hora` | String | Data e hora do registro. |
+| `pico_db` | Número | Valor do pico de ruído registrado em decibéis. |
+
+### Visualização dos registros
+
+
+
+### Exemplo de registro
+
+```json
+{
+    "sala_id": "sala-10",
+    "ts_ms": 1796836174529,
+    "data_hora": "2026-12-09T17:09:34.529Z",
+    "pico_db": 103.4
+}
+```
+
+A estrutura permite manter um histórico dos picos registrados, possibilitando consultas posteriores e utilização dos dados em gráficos e painéis de monitoramento.
 
 ---
 
 ## Estados do Sistema
 
-O programa utiliza variáveis booleanas para representar os estados estimados da televisão.
+O programa utiliza variáveis booleanas para representar os estados estimados da televisão e a atividade sonora do ambiente.
 
 ```cpp
 bool tvLigada = false;
 bool tvMutada = false;
+bool audioAtivo = false;
 ```
 
 ### Funcionamento
@@ -263,14 +389,15 @@ bool tvMutada = false;
 |---|---|
 | `tvLigada` | Indica o estado estimado de energia da televisão. |
 | `tvMutada` | Indica se o áudio está estimado como silenciado. |
+| `audioAtivo` | Indica a presença estimada de atividade sonora no ambiente. |
 
-A alternância é realizada pelo operador lógico NOT:
+A alternância de estados pode ser realizada pelo operador lógico NOT:
 
 ```cpp
 tvMutada = !tvMutada;
 ```
 
-> Os estados são estimados pelo ESP32 após o envio dos comandos. O código atual não recebe confirmação da televisão sobre a execução dessas ações.
+> Os estados da televisão são estimados pelo ESP32 após o envio dos comandos. O código não recebe confirmação direta da televisão sobre a execução dessas ações.
 
 ---
 
@@ -306,26 +433,26 @@ tvMutada = !tvMutada;
 - [x] Implementar funções dos cinco botões.
 - [x] Implementar debounce.
 - [x] Criar estados estimados de energia e MUTE.
-- [x] Padronizar os pinos dos dois códigos.
-- [x] Implementar o acionamento do LED no código OTA.
-- [x] Validar todas as funções de controle.
+- [ ] Padronizar os pinos dos dois códigos.
+- [ ] Implementar e validar o acionamento do LED.
+- [ ] Validar todas as funções de controle.
 
 ### Conectividade
 
 - [x] Implementar conexão Wi-Fi.
 - [x] Configurar hostname OTA.
 - [x] Implementar atualização remota.
-- [x] Configurar autenticação OTA.
-- [x] Validar atualizações pela rede Wi-Fi.
+- [ ] Configurar autenticação OTA.
+- [ ] Validar atualizações pela rede Wi-Fi.
 - [x] Proteger as credenciais de acesso.
 
 ### Monitoramento de ruído
 
 - [x] Configurar sensor MAX9814.
 - [x] Implementar leitura do ruído ambiente.
-- [x] Calibrar o limite de 85 dB.
-- [x] Implementar identificação de vídeo em reprodução.
-- [x] Implementar ajuste automático de volume.
+- [ ] Calibrar a medição de decibéis.
+- [x] Implementar identificação de atividade sonora.
+- [ ] Implementar e validar o ajuste automático de volume.
 
 ### Interface e armazenamento
 
@@ -333,15 +460,18 @@ tvMutada = !tvMutada;
 - [x] Implementar indicadores visuais.
 - [x] Configurar AWS IoT Core.
 - [x] Implementar comunicação MQTT.
-- [x] Integrar armazenamento no DynamoDB.
+- [x] Configurar armazenamento no DynamoDB.
+- [x] Criar tabela para armazenamento dos picos de ruído.
+- [x] Verificar os registros armazenados.
+- [ ] Integrar os dados à IHM.
 
 ### Entrega
 
-- [x] Montagem do hardware completo.
-- [x] Realização dos testes de integração.
-- [x] Validação dos requisitos funcionais e não funcionais.
-- [x] Documentação dos resultados dos testes.
-- [x] Finalização da documentação do projeto.
+- [ ] Finalizar a montagem do hardware completo.
+- [ ] Realizar os testes de integração.
+- [ ] Validar os requisitos funcionais e não funcionais.
+- [ ] Documentar os resultados dos testes.
+- [ ] Finalizar a documentação do projeto.
 
 ---
 
