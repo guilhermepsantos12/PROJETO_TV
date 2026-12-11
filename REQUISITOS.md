@@ -112,12 +112,12 @@ Este documento destina-se aos professores do SENAI e alunos, bem como suas funci
    3. ## Proto Persona {#proto-persona}
 
 A proto persona é uma representação fictícia de um grupo específico de usuários e/ou clientes. Nesta, é apresentado Felipe Tadeu, professor do SENAI de 29 anos. Seus comportamentos e habilidades se relacionam diretamente com sua profissão, sendo um DEV que gosta de praticidade. Suas dores e desejos são relacionadas a falta de um controle de ruído e o barulho que incomoda nas aulas.  
-![Proto Persona](
+![Proto Persona](docs/proto.png)
 
 4. ## Mapa de Empatia {#mapa-de-empatia}
 
 O mapa da empatia é uma ilustração que traz as necessidades e as dores dos clientes/usuários. Neste, são apresentados os professores Tadeu e Thiago, que se encontram no auge de suas carreiras profissionais como docentes do SENAI. Diante do problema apresentado, suas dores são a perda de tempo e estresse acumulado com o barulho da sala, que impede que os vídeos sejam reproduzidos na televisão. Seus desejos são agilizar e facilitar o processo de ministrar vídeos na sala de aula sem que isso seja atrapalhado pelo barulho excessivo.  
-![][image2]
+![Mapa de Empatia](mapa.png)
 
 5. ## Solução Desenvolvida {#solução-desenvolvida}
 
@@ -201,7 +201,7 @@ Um fluxograma é representação esquemática de um processo ou algoritmo que o 
 
 1 \- Protótipo do circuito funcional do controle, incluindo os LEDs, botões e o sensor. 
 
-![][image4]
+![Protótipos](docs/tinkercad.png)
 
 7. # **Histórias de Usuário**
 
