@@ -117,7 +117,7 @@ A proto persona é uma representação fictícia de um grupo específico de usu�
 4. ## Mapa de Empatia {#mapa-de-empatia}
 
 O mapa da empatia é uma ilustração que traz as necessidades e as dores dos clientes/usuários. Neste, são apresentados os professores Tadeu e Thiago, que se encontram no auge de suas carreiras profissionais como docentes do SENAI. Diante do problema apresentado, suas dores são a perda de tempo e estresse acumulado com o barulho da sala, que impede que os vídeos sejam reproduzidos na televisão. Seus desejos são agilizar e facilitar o processo de ministrar vídeos na sala de aula sem que isso seja atrapalhado pelo barulho excessivo.  
-![Mapa de Empatia](mapa.png)
+![Mapa de Empatia](docs/mapa.png)
 
 5. ## Solução Desenvolvida {#solução-desenvolvida}
 
