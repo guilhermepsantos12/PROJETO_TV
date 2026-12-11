@@ -356,7 +356,7 @@ Cada registro apresenta os seguintes campos:
 
 ### Visualização dos registros
 
-
+![Registro do DynamoDB](docs/dynamoDB.png)
 
 ### Exemplo de registro
 
