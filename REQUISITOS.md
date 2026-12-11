@@ -195,7 +195,7 @@ Possui acesso às funcionalidades de...
 5. # **Fluxograma** {#fluxograma}
 
 Um fluxograma é representação esquemática de um processo ou algoritmo que o usuário irá passar no sistema. Neste, é apresentado o fluxograma do controle, que permite entender a lógica e os passos utilizados pelos desenvolvedores na fundamentação do projeto, bem como correlacionar os requisitos com cada função utilizada no programa.  
-![][image3]
+![Fluxograma](docs/fluxo.png)
 
 6. # **Protótipos — Tinkercad**
 
