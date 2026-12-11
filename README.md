@@ -105,13 +105,13 @@ Além disso, o projeto realiza o monitoramento do ruído ambiente, permite o des
 | Componente | Quantidade |
 |---|---:|
 | ESP32-S3 | 1 |
-| Emissor infravermelho | 1 |
+| Emissor infravermelho | 12 |
 | Botões físicos | 5 |
 | LED indicador | 1 |
 | Sensor MAX9814 | 1 |
 | Display LCD 20x4 com I2C | 1 |
 | Buzzer | 1 |
-| Protoboard grande | 1 |
+| Protoboard grande | 3 |
 | Televisão LG Smart 4K 75" | 1 |
 
 ### Mapeamento dos Pinos
